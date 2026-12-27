@@ -22,6 +22,9 @@
 #include <stackchan/stackchan.h>
 #include <apps/common/reminder/reminder.h>
 #include <wifi_manager.h>
+#include <ssid_manager.h>
+#include <settings.h>
+#include "env_config.h"
 
 static const char* TAG = "CareChan";
 static const char* NVS_NS = "carechan";
@@ -368,6 +371,17 @@ static void carechan_task(void*)
             paint_sos_led();
         }
         vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+}
+
+void carechan_apply_env()
+{
+    if (CARECHAN_WIFI_SSID[0]) {
+        SsidManager::GetInstance().AddSsid(CARECHAN_WIFI_SSID, CARECHAN_WIFI_PASSWORD);
+    }
+    if (CARECHAN_OTA_URL[0]) {
+        Settings settings("wifi", true);
+        settings.SetString("ota_url", CARECHAN_OTA_URL);
     }
 }
 

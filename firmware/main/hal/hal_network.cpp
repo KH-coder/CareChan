@@ -9,6 +9,7 @@
 #include <mooncake_log.h>
 #include <wifi_manager.h>
 #include <board.h>
+#include <wifi_board.h>
 #include <mutex>
 #include <queue>
 #include <vector>
@@ -110,12 +111,18 @@ void Hal::startNetwork(std::function<void(std::string_view)> onLog)
     while (!network_connected && !WifiManager::GetInstance().IsConnected()) {
         // WifiBoard normally handles a 60s timeout. Keep this caller bounded
         // even if station startup or the board timer fails to emit an event.
-        if (setup_required || uint32_t(millis() - started_at) >= 65000) {
+        if (setup_required) {
+            // ponytail: stay in hotspot config until the phone saves WiFi
+            GetHAL().delay(50);
+            continue;
+        }
+        if (uint32_t(millis() - started_at) >= 65000) {
             board.SetNetworkEventCallback(nullptr);
             if (onLog) {
-                onLog("WiFi unavailable. Open StackChan World to set up WiFi.");
+                onLog("WiFi unavailable. Opening hotspot setup.");
             }
-            requestAppSetup();
+            static_cast<WifiBoard&>(board).EnterWifiConfigMode();
+            setup_required = true;
         }
         GetHAL().delay(50);
     }

@@ -690,12 +690,11 @@ public:
         GetBacklight()->RestoreBrightness();
     }
 
-    // All fallback paths (no saved SSID, timeout, explicit reconfiguration) use
-    // the same BLE App setup flow. Never start the upstream configuration AP.
+    // No Setup app in CareChan. Empty .env WiFi falls back to the hotspot portal.
     void StartWifiConfigMode() override
     {
-        ESP_LOGW(TAG, "WiFi setup required; opening StackChan App setup");
-        GetHAL().requestAppSetup();
+        ESP_LOGW(TAG, "WiFi setup required; opening hotspot provisioning");
+        WifiBoard::StartWifiConfigMode();
     }
 
     virtual AudioCodec* GetAudioCodec() override

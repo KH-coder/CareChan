@@ -31,6 +31,15 @@ set(STACK_CHAN_INCLUDE_DIRS
 )
 list(APPEND STACK_CHAN_SOURCES main.cpp)
 
+# ponytail: generate now so the first compile sees the header
+execute_process(
+    COMMAND python "${CMAKE_CURRENT_SOURCE_DIR}/../apply_env.py"
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/.."
+    RESULT_VARIABLE CARECHAN_ENV_RESULT)
+if(NOT CARECHAN_ENV_RESULT EQUAL 0)
+    message(FATAL_ERROR "apply_env.py failed")
+endif()
+
 # Define source files
 set(SOURCES "audio/audio_codec.cc"
             "audio/audio_service.cc"
@@ -338,6 +347,13 @@ idf_component_register(SRCS ${SOURCES}
                         mooncake_log
                         smooth_ui_toolkit
                     )
+
+add_custom_target(carechan_env
+    COMMAND python "${CMAKE_CURRENT_SOURCE_DIR}/../apply_env.py"
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/.."
+    BYPRODUCTS "${CMAKE_CURRENT_SOURCE_DIR}/carechan/env_config.h"
+    VERBATIM)
+add_dependencies(${COMPONENT_LIB} carechan_env)
 
 target_compile_features(${COMPONENT_LIB} PUBLIC cxx_std_23)
 target_compile_options(${COMPONENT_LIB} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-std=gnu++23>)

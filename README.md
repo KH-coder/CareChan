@@ -2,6 +2,8 @@
 
 CareChan is a caregiver firmware based on the official M5Stack StackChan project. Local WiFi, API keys, and server addresses stay out of this repository.
 
+Copy `.env.example` to `.env`, fill in your home WiFi, OTA URL, and DeepSeek API key, then build. The firmware reads WiFi and the OTA URL from `.env`. Put the API key in your xiaozhi-esp32-server config. If `WIFI_SSID` is empty, the board opens a `Xiaozhi-XXXX` hotspot so a phone can enter WiFi.
+
 # StackChan Open-Source
 
 <img src="https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1205/K151_stack_chan_main_pictures_01.webp" width="60%">

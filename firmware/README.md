@@ -13,6 +13,8 @@ python3 ./fetch_repos.py
 
 ### Build
 
+Copy `../.env.example` to `../.env` and fill in `WIFI_SSID`, `WIFI_PASSWORD`, `OTA_URL`, and `DEEPSEEK_API_KEY`. `idf.py build` writes WiFi and the OTA URL into the firmware from that file.
+
 ```bash
 idf.py build
 ```

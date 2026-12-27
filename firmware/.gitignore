@@ -66,5 +66,6 @@ sdkconfig.old
 sdkconfig.defaults.local
 nvs_work/
 .env
+main/carechan/env_config.h
 
 xiaozhi-esp32/

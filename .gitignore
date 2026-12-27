@@ -2,4 +2,5 @@
 .idea/
 .env
 .env.*
+!.env.example
 eim_config.toml

@@ -18,6 +18,7 @@ extern "C" void app_main(void)
     mclog::set_time_format(mclog::time_format_unix_milliseconds);
 
     GetHAL().init();
+    carechan_apply_env();
     carechan_start();
 
     // ponytail: NVS 可能已存 idle_lv=2，蓋過代碼預設 0
