@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CareChan</title>
+<style>
+:root{--bg:#0f1419;--card:#1a222c;--line:#2a3542;--txt:#e8eef4;--muted:#8aa0b5;--acc:#3dbe8c;--sos:#e24b4b;--warn:#e0a100}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--txt)}
+header{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+h1{font-size:20px;margin:0;flex:1}
+.dot{width:10px;height:10px;border-radius:50%;background:#556}
+.dot.on{background:var(--acc)}
+#updated{color:var(--muted);font-size:12px}
+#banner{display:none;background:var(--sos);color:#fff;padding:10px 16px;align-items:center;gap:12px}
+#banner.show{display:flex}
+#banner button{margin-left:auto}
+main{padding:12px;display:grid;gap:12px}
+@media(min-width:768px){main{grid-template-columns:1fr 1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card h2{margin:0 0 10px;font-size:14px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{background:#12181f;border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-size:13px}
+.cam{position:relative}
+.cam img{width:100%;border-radius:10px;background:#000;display:block;min-height:180px;object-fit:cover}
+#stamp{position:absolute;left:8px;bottom:8px;background:#000a;padding:2px 8px;border-radius:8px;font-size:12px}
+.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#556;margin-right:6px}
+.live.on{background:var(--sos);box-shadow:0 0 8px var(--sos)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button,select,input{font:inherit}
+button{background:#243140;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+button.pri{background:var(--acc);color:#062;border-color:transparent;font-weight:700}
+button.danger{background:var(--sos);color:#fff;border-color:transparent;font-weight:700;width:100%;padding:14px}
+.dpad{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center;margin-top:6px}
+.dpad button{height:52px;padding:0}
+.span2{grid-column:1/-1}
+.rem{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.muted{color:var(--muted);font-size:13px}
+input[type=text],input[type=number]{background:#12181f;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;flex:1;min-width:120px}
+.warn{color:var(--warn)}
+</style>
+</head>
+<body>
+<div id="banner"><strong>SOS</strong> <span id="sosAt"></span><button onclick="clearSos()">解除</button></div>
+<header>
+<span class="dot" id="dot"></span>
+<h1>CareChan</h1>
+<span id="updated">--</span>
+</header>
+<main>
+<section class="card">
+<h2>狀態</h2>
+<div class="pills" id="pills">載入中…</div>
+</section>
+<section class="card">
+<h2>天氣</h2>
+<div class="pills" id="weather">讀取天文台…</div>
+</section>
+<section class="card cam span2">
+<h2><span class="live" id="liveDot"></span>鏡頭</h2>
+<img id="photo" alt="鏡頭">
+<span id="stamp"></span>
+<div class="row">
+<button onclick="snap()">影相</button>
+<button onclick="live()" id="liveBtn">慢直播</button>
+</div>
+</section>
+<section class="card">
+<h2>頭部</h2>
+<div class="dpad">
+<span></span><button onclick="head(0,40)">↑</button><span></span>
+<button onclick="head(-30,15)">←</button><button onclick="head(0,0,1)">回中</button><button onclick="head(30,15)">→</button>
+<span></span><button onclick="head(0,5)">↓</button><span></span>
+</div>
+<p class="muted" id="headPos">yaw/pitch --</p>
+</section>
+<section class="card">
+<h2>提醒</h2>
+<div id="rems" class="muted">冇提醒</div>
+<div class="row">
+<input id="msg" type="text" placeholder="例如：食血壓藥" maxlength="40">
+</div>
+<div class="row">
+<button onclick="addRem(300)">5 分鐘</button>
+<button onclick="addRem(900)">15 分鐘</button>
+<button onclick="addRem(1800)">30 分鐘</button>
+<button onclick="addRem(3600)">60 分鐘</button>
+</div>
+<div class="row">
+<input id="mins" type="number" min="1" max="1440" placeholder="自訂分鐘">
+<button class="pri" onclick="addRem()">新增</button>
+</div>
+</section>
+<section class="card span2">
+<h2>緊急</h2>
+<button class="danger" onclick="sos()">SOS 呼叫家人</button>
+<div class="row">
+<button onclick="enableNotify()">啟用通知</button>
+<button onclick="testNotify()">測試通知</button>
+</div>
+</section>
+</main>
+<script>
+let timer=null, lastSos='', online=false;
+const $=id=>document.getElementById(id);
+function setOnline(ok){
+  online=ok;
+  $('dot').className='dot'+(ok?' on':'');
+  if(!ok) $('pills').innerHTML='<span class="pill">離線</span>';
+}
+async function api(path, opt){
+  const r=await fetch(path, opt);
+  if(!r.ok) throw new Error(path);
+  const ct=r.headers.get('content-type')||'';
+  return ct.includes('json')? r.json() : r.text();
+}
+function fmtLeft(ms){
+  const s=Math.max(0, Math.round(ms/1000));
+  return s>=60? Math.floor(s/60)+'分'+(s%60)+'秒' : s+'秒';
+}
+async function refresh(){
+  try{
+    const s=await api('/api/status');
+    setOnline(true);
+    $('updated').textContent=new Date().toLocaleTimeString();
+    $('pills').innerHTML=
+      '<span class="pill">電池 '+s.battery+'%'+(s.charging?' ⚡':'')+'</span>'+
+      '<span class="pill">'+(s.wifi?'WiFi '+s.ip:'離線')+'</span>'+
+      '<span class="pill">頭 '+s.yaw+' / '+s.pitch+'</span>';
+    $('headPos').textContent='yaw '+s.yaw+' · pitch '+s.pitch;
+    const rems=s.reminders||[];
+    $('rems').innerHTML=rems.length? rems.map(r=>
+      '<div class="rem"><div>'+r.message+'<div class="muted">'+fmtLeft(r.duration_ms)+(r.repeat?' · 重複':'')+'</div></div>'+
+      '<button onclick="stopRem('+r.id+')">停</button></div>').join('') : '冇提醒';
+    if(s.sos){
+      $('banner').classList.add('show');
+      $('sosAt').textContent=s.sos_at;
+      if(s.sos_at && s.sos_at!==lastSos){
+        lastSos=s.sos_at;
+        notify('CareChan SOS '+s.sos_at);
+      }
+    }else{
+      $('banner').classList.remove('show');
+      lastSos='';
+    }
+  }catch(e){ setOnline(false); }
+}
+async function loadWeather(){
+  try{
+    const [r,w]=await Promise.all([
+      fetch('https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=rhrread&lang=tc').then(x=>x.json()),
+      fetch('https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=warnsum&lang=tc').then(x=>x.json())
+    ]);
+    const t=r.temperature.data[0];
+    const h=(r.humidity&&r.humidity.data&&r.humidity.data[0])? r.humidity.data[0].value+'%' : '--';
+    const warns=Object.values(w||{}).map(x=>x.name).filter(Boolean);
+    $('weather').innerHTML=
+      '<span class="pill">'+t.value+'°C</span>'+
+      '<span class="pill">濕度 '+h+'</span>'+
+      (warns.length? '<span class="pill warn">'+warns.join('、')+'</span>' : '<span class="pill">冇警告</span>');
+  }catch(e){ $('weather').innerHTML='<span class="pill">天氣暫時讀唔到</span>'; }
+}
+function snap(){
+  $('photo').src='/photo?t='+Date.now();
+  $('stamp').textContent=new Date().toLocaleTimeString();
+  refresh();
+}
+function live(){
+  if(timer){ clearInterval(timer); timer=null; $('liveDot').classList.remove('on'); $('liveBtn').textContent='慢直播'; return; }
+  snap(); timer=setInterval(snap,3000); $('liveDot').classList.add('on'); $('liveBtn').textContent='停止直播';
+}
+async function head(yaw,pitch,home){
+  await api('/api/head?yaw='+yaw+'&pitch='+pitch+(home?'&home=1':''),{method:'POST'});
+  refresh();
+}
+async function sos(){
+  if(!confirm('確定發出 SOS？')) return;
+  await api('/api/sos',{method:'POST'});
+  refresh();
+}
+async function clearSos(){
+  lastSos='';
+  await api('/api/sos/clear',{method:'POST'});
+  refresh();
+}
+async function addRem(sec){
+  const message=($('msg').value||'').trim()||'提醒';
+  const duration=sec|| (parseInt($('mins').value,10)||0)*60;
+  if(!duration){ alert('請揀時間'); return; }
+  await api('/api/reminders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({duration,message,repeat:false})});
+  $('msg').value=''; refresh();
+}
+async function stopRem(id){
+  await api('/api/reminders/stop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
+  refresh();
+}
+function notify(text){
+  if(window.Notification && Notification.permission==='granted') new Notification(text);
+}
+function enableNotify(){
+  if(!window.Notification){ alert('呢個瀏覽器唔支援通知'); return; }
+  Notification.requestPermission();
+}
+function testNotify(){
+  if(!window.Notification){ alert('呢個瀏覽器唔支援通知'); return; }
+  if(Notification.permission!=='granted'){ Notification.requestPermission().then(p=>{ if(p==='granted') notify('CareChan 通知正常'); }); return; }
+  notify('CareChan 通知正常');
+}
+refresh(); snap(); loadWeather();
+setInterval(refresh,3000); setInterval(loadWeather,600000);
+</script>
+</body>
+</html>
